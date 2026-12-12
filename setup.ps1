@@ -31,6 +31,7 @@ foreach ($dir in @(
     "10-remotion-preview\public\assets",
     "10-remotion-preview\public\fonts",
     "10-remotion-preview\public\subtitles",
+    "10-remotion-preview\共用资源\配乐",
     "10-remotion-preview\素材纠正历史",
     "11-素材使用账本\锁定快照"
 )) {

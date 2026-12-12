@@ -3,7 +3,9 @@
 10-remotion-preview/dist/
 10-remotion-preview/out/
 10-remotion-preview/output/
-10-remotion-preview/public/
+10-remotion-preview/public/*
+!10-remotion-preview/public/fonts/
+!10-remotion-preview/public/fonts/*.ttf
 10-remotion-preview/素材纠正历史/
 10-remotion-preview/bridge-tools.json
 08-批量标记工具/runtime.json

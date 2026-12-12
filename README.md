@@ -17,7 +17,7 @@
 > 1. 克隆仓库到本地目录（例如 `D:\short-video-factory-kit`）。
 > 2. 检查是否已安装 Python 3.10+、Node.js 20+、FFmpeg（带 `hevc_nvenc`）和 Microsoft Edge；如有缺失请给出安装命令。
 > 3. 在仓库根目录执行 `powershell -ExecutionPolicy Bypass -File .\setup.ps1` 完成 Python/Node 依赖安装与 `bridge-tools.json` 生成。
-> 4. 帮我把「阿里巴巴普惠体 3.0 Black」字体放到 `10-remotion-preview/public/fonts/AlibabaPuHuiTi-3-115-Black.ttf`（若暂无该字体可先放任意黑体 `.ttf` 测试）。
+> 4. 确认仓库已内置封面字体 `10-remotion-preview/public/fonts/AlibabaPuHuiTi-3-115-Black.ttf`，并在 `10-remotion-preview/共用资源/配乐/` 放入至少 1 首背景音乐（`.mp3` 或 `.wav`）。
 > 5. 运行 `python check_env.py` 与 `10-remotion-preview` 下的单元测试确认全部通过。
 > 6. 启动剪辑台（`9154`）、素材桥接（`9155`）与渲染控制台（`9156`），并参考 `examples/demo-batch/` 指导我建立第一批视频。
 
@@ -30,7 +30,8 @@
 - **Node.js**：20.19+ / 22.13+ / 24+
 - **FFmpeg & FFprobe**：需加入系统 `PATH`；推荐 NVIDIA 显卡 + 支持 `hevc_nvenc` 的 FFmpeg 构建
 - **浏览器**：Windows 自带 Microsoft Edge（用于 `render_ffmpeg_exports.py` 毫秒级渲染透明 4K 封面/大字报层）
-- **封面字体**：请将 `AlibabaPuHuiTi-3-115-Black.ttf` 放入 `10-remotion-preview/public/fonts/`
+- **封面字体**：仓库已内置免费的 `AlibabaPuHuiTi-3-115-Black.ttf`（位于 `10-remotion-preview/public/fonts/`），无需手动下载
+- **背景音乐**：将任意 `.mp3` / `.wav` 放入 `10-remotion-preview/共用资源/配乐/` 即可自动轮换配乐（也支持通过环境变量 `MUSIC_LIBRARY_DIR` 指定）
 
 ---
 

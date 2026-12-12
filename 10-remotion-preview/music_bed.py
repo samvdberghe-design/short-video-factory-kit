@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 from pathlib import Path
 import random
 import re
@@ -11,7 +12,7 @@ import tempfile
 from pipeline_core import ROOT, sha
 
 
-MUSIC_LIBRARY = ROOT.parent.parent / '000001-素材' / 'music'
+MUSIC_LIBRARY = Path(os.environ.get('MUSIC_LIBRARY_DIR', str(ROOT.parent.parent / '000001-素材' / 'music')))
 SHARED_RESOURCES = ROOT / '共用资源'
 
 
@@ -32,14 +33,17 @@ def choose_music(batch, plan, library=None):
     if recorded and Path(recorded).is_file():
         return Path(recorded)
 
-    tracks = sorted(path for path in library.glob('WQbgm-*.mp3') if path.is_file())
-    if not tracks:
-        tracks = sorted((SHARED_RESOURCES / '配乐').glob('*.wav'))
+    tracks = sorted(path for path in library.glob('WQbgm-*.mp3') if path.is_file()) if library.is_dir() else []
+    if not tracks and (SHARED_RESOURCES / '配乐').is_dir():
+        tracks = sorted(
+            path for path in (SHARED_RESOURCES / '配乐').iterdir()
+            if path.is_file() and path.suffix.lower() in ('.mp3', '.wav', '.m4a', '.flac')
+        )
     if not tracks:
         original = SHARED_RESOURCES / '原创配乐.wav'
         if original.is_file():
             return original
-        raise FileNotFoundError(f'没有找到配乐素材：{library}')
+        raise FileNotFoundError(f'没有找到配乐素材，请将 .mp3/.wav 放入：{SHARED_RESOURCES / "配乐"}')
 
     cycle, index = divmod(sequence - 1, len(tracks))
     random.Random(f'{batch.out.name}/{cycle}').shuffle(tracks)
