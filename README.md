@@ -59,7 +59,7 @@ python -m unittest test_asset_storage.py test_swap_timing.py test_xiaovmao_publi
 | 步骤 | 做什么 | 命令 / 入口 |
 | --- | --- | --- |
 | **1. 启动服务** | 启动剪辑台 `9154`、桥接 `9155`、渲染控制台 `9156` | 双击 `10-remotion-preview/启动可调整预览.cmd`；另开 `python export_dashboard.py` |
-| **2. 素材标记** | 人工筛选实拍感（A）/待定（B）/CG感（C）与排序 | 双击 `08-批量标记工具/打开批量标记.cmd` |
+| **2. 素材入库与标记** | 扫描新视频首帧归组，人工筛选实拍感（A）/待定（B）/CG感（C）与排序 | `python 07-素材筛选/全量扫描/scan_new_media.py <新素材目录>`<br>双击 `08-批量标记工具/打开批量标记.cmd` |
 | **3. 准备批次** | 复制 `examples/demo-batch/`，放入文案、完整配音 `.wav` 与同名 `.srt` | 目录结构：`01-文案` / `02-配音` / `工程` |
 | **4. 接入剪辑台** | 验收配音与 SRT、自动选镜并生成 Remotion 时间线 | `python batch_pipeline.py <批次目录>\批次配置.json --stage all` |
 | **5. 审核微调** | 在 `http://localhost:9154/` 预览、拖动互换镜头、滑移或替换素材 | 审核满意后冻结导出快照：`node prepare_exports.cjs <批次目录>` |

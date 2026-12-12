@@ -44,7 +44,7 @@ def main():
             pass
         print(f"[{'PASS' if has_nvenc else 'WARN'}] FFmpeg hevc_nvenc: {'支持 NVIDIA 硬编码' if has_nvenc else '未检测到 hevc_nvenc（需 NVIDIA 显卡驱动与支持 NVENC 的 FFmpeg）'}")
 
-    for mod in ("PIL", "playwright"):
+    for mod in ("numpy", "PIL", "playwright"):
         found = importlib.util.find_spec(mod) is not None
         print(f"[{'PASS' if found else 'FAIL'}] Python 模块 {mod}: {'已安装' if found else '未安装，请运行 pip install -r requirements.txt'}")
         if not found:
