@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实拍感复核</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <header class="page-head">
+    <div><h1>实拍感复核</h1><p>按画面质感归池，标记自动保存。</p></div>
+    <div class="save-state"><span class="save-dot"></span><span id="save-status" role="status">正在读取本地记录…</span><a href="/api/export" download="素材有效判定.json">导出有效判定</a></div>
+  </header>
+  <div class="summary"><p id="progress">读取素材中…</p><p id="totals"></p></div>
+  <p id="scan-status" class="scan-status" role="status" hidden></p>
+  <section class="filters" aria-label="筛选素材">
+    <div class="tabs" id="tabs"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="unreviewed" aria-pressed="false">未复核</button><button data-filter="A" aria-pressed="false">实拍感</button><button data-filter="B" aria-pressed="false">待定</button><button data-filter="C" aria-pressed="false">CG感</button><button data-filter="D" aria-pressed="false">长镜头</button><button data-filter="reviewed" aria-pressed="false">已复核</button><button data-filter="suspect" aria-pressed="false">疑似CG</button></div>
+    <div class="filter-fields"><label>比例 <select id="aspect-filter"><option value="all">全部比例</option><option value="9:16">接近 9:16</option><option value="3:4">接近 3:4</option><option value="其他">其他比例</option></select></label><input id="search" type="search" aria-label="搜索编号、文件名或判断理由" placeholder="搜索编号、文件名、理由"><label>画面尺寸 <select id="density"><option value="large">较大</option><option value="standard" selected>标准</option><option value="compact">紧凑</option></select></label>
+      <div class="preview-font-control">
+        <label for="preview-field-scale">浮层字号</label>
+        <input id="preview-field-scale" type="range" min="100" max="350" step="25" value="175">
+        <output id="preview-field-scale-value" for="preview-field-scale">175%</output>
+      </div>
+    </div>
+  </section>
+  <p id="filter-summary" class="scan-status" hidden></p>
+  <div class="rank-toolbar" hidden><label>排序 <select id="rank-sort"><option value="similar">相似画面相邻</option><option value="semantic" selected>画面语义</option><option value="marketing">获客优先</option><option value="low">分数从低到高</option><option value="original">原编号</option></select></label><label>用途 <select id="rank-tier"><option value="all">全部档位</option><option>开头优先</option><option>主力展示</option><option>补充镜头</option><option>末位备用</option></select></label><span>同场景合并展示 · 分数可改，自动保存 · 服务于30秒获客选片</span></div>
+  <section class="actions" aria-label="批量标记">
+    <div class="selection-tools"><strong id="selection-count">未选中</strong><button id="select-page">选中本页</button><button id="select-filter">选中筛选结果</button><button id="clear">取消选择</button></div>
+    <div class="merge-tools" aria-label="批量合并"><button id="merge-selected" disabled>合并所选</button><button id="undo-merge" disabled>撤销合并</button></div>
+    <div class="mark-tools" aria-label="批量归池"><button class="mark-a" data-label="A" disabled>实拍感 <kbd>1</kbd></button><button class="mark-b" data-label="B" disabled>待定 <kbd>2</kbd></button><button class="mark-c" data-label="C" disabled>CG感 <kbd>3</kbd></button><button class="mark-d" data-label="D" disabled>长镜头 <kbd>4</kbd></button><button data-label="confirm" disabled>确认当前判定</button></div>
+    <div class="toolbar-end"><span>Shift 连选 · Ctrl+Z 撤销</span><button id="undo" disabled>撤销</button></div>
+    <div class="selection-panel" hidden>
+    <div class="batch-score-tools"><label for="batch-score">批量评分</label><input id="batch-score" type="number" min="0" max="100" step="1" value="70" aria-label="批量获客评分"><button id="save-batch-score" type="button">保存评分</button></div>
+    <div class="action-note" hidden><label for="reason">标记备注</label><input id="reason" aria-label="可选的标记理由" placeholder="可留空"><span>Esc 取消选择</span></div>
+    </div>
+  </section>
+  <div id="message" class="message" role="status" hidden></div>
+  <div id="error" class="error" role="alert" hidden></div>
+  <p class="scope-note"><span>拖动框选 · Shift 拖动追加 · 点击图下按钮归池</span><span>待定暂缓使用，CG不进入成片；单条例外独立保留。</span></p>
+  <section id="grid" class="grid" aria-label="画面组"><p>正在载入预览…</p></section>
+  <nav class="pagination" aria-label="翻页"><button id="prev">上一页</button><span id="page-status"></span><button id="next">下一页</button></nav>
+  <footer><p id="scope"></p><details><summary>本地记录与使用说明</summary><p id="save-path"></p><p>原视频保持原样。记录按实际文件路径保存，选用片段时仍需检查动态。</p></details></footer>
+</main>
+<script src="/app.js"></script>
+</body></html>

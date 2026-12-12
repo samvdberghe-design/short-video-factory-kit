@@ -1,0 +1,21 @@
+{
+  "fps": 30,
+  "ordinary_min_frames": 24,
+  "ordinary_max_frames": 54,
+  "opening_min_frames": 24,
+  "opening_first_frames": 33,
+  "opening_reserve_score": 86,
+  "subtitles": {
+    "preferred_chars": 14,
+    "lead_seconds": 0.04,
+    "tail_seconds": 0.30,
+    "min_seconds": 0.55,
+    "gap_seconds": 0.02
+  },
+  "tail_frames": 9,
+  "music": {
+    "below_voice_lu": 16,
+    "max_lufs": -29,
+    "max_peak_dbtp": -13
+  }
+}

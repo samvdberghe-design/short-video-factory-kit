@@ -1,0 +1,20 @@
+{
+  "sequence_digits": 3,
+  "date": "261201",
+  "scripts": "01-文案/文案.json",
+  "plans": "工程/正式配音计划.json",
+  "edit_plan": "工程/正式剪辑计划.json",
+  "choices": "工程/导演选镜初案.json",
+  "audio_dir": "02-配音",
+  "delivery_dir": "03-成片",
+  "input_mode": "external",
+  "publication_folders": false,
+  "cover_map": {
+    "1": {
+      "layoutId": "C13",
+      "title": "私汤小院周末放松",
+      "lead": "两个人的泡汤时间",
+      "details": []
+    }
+  }
+}
