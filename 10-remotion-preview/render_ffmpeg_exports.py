@@ -222,16 +222,16 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
         start_s = c["trim"] / fps
         dur_s = c["duration"] / fps
         src_dur_s = dur_s * rate
-        cmd += ["-ss", f"{start_s:.6f}", "-t", f"{src_dur_s + 0.15:.6f}", "-i", str(src_path)]
-        chain = [f"[{idx}:v]fps=60"]
+        cmd += ["-hwaccel", "cuda", "-ss", f"{start_s:.6f}", "-t", f"{src_dur_s + 0.15:.6f}", "-i", str(src_path)]
+        chain = [f"[{idx}:v]scale=2160:3840:force_original_aspect_ratio=increase:flags=bicubic,crop=2160:3840,setsar=1"]
         if abs(rate - 1.0) > 1e-4:
             chain.append(f"setpts=PTS/{rate:.6f}")
+        chain.append("fps=60")
         chain.append(f"trim=duration={dur_s:.6f},setpts=PTS-STARTPTS")
         if hold_frames > 0 and idx == len(clips) - 1:
             hold_s = hold_frames / fps
             chain.append(f"tpad=stop_mode=clone:stop_duration={hold_s:.6f}")
-        chain.append("scale=2160:3840:force_original_aspect_ratio=increase:flags=lanczos")
-        chain.append("crop=2160:3840,setsar=1,format=yuv420p")
+        chain.append("format=yuv420p")
         filter_parts.append(",".join(chain) + f"[v{idx}]")
 
     cur_v = "[v0]"
@@ -295,7 +295,7 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
     if audio_labels:
         cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "320k"]
     cmd += [
-        "-c:v", "hevc_nvenc", "-rc", "vbr", "-preset", "p5",
+        "-c:v", "hevc_nvenc", "-rc", "vbr", "-preset", "p1",
         "-b:v", "40M", "-maxrate", "60M", "-bufsize", "120M",
         "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-tag:v", "hvc1", "-r", "60",

@@ -99,9 +99,9 @@ HTML = r'''<!doctype html>
   #summary { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
   .overall-bar { width: 100%; height: 9px; accent-color: #4dc498; margin-top: 6px; }
   .list { margin-top: 14px; display: flex; flex-direction: column; gap: 2px; }
-  .row { display: grid; grid-template-columns: minmax(220px, 1.8fr) 68px 180px 68px 72px 150px; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 4px; }
+  .row { display: grid; grid-template-columns: minmax(220px, 1.8fr) 68px 170px 68px 68px 56px 145px; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 4px; }
   .row:hover { background: #1c242c; }
-  .row.head { color: #8c9eae; font-size: 12px; padding-bottom: 6px; }
+  .row.head { position: sticky; top: 0; z-index: 10; background: #14191e; color: #8c9eae; font-size: 12px; padding: 8px 10px; }
   .row.head:hover { background: transparent; }
   .row.is-rendering { background: #17232e; }
   .row.is-failed { background: #2b1a1d; }
@@ -109,7 +109,7 @@ HTML = r'''<!doctype html>
   .prog { display: flex; align-items: center; gap: 6px; }
   progress.row-bar { flex: 1; height: 6px; accent-color: #4dc498; }
   .pct { font-size: 12px; color: #9eb0c2; width: 34px; text-align: right; }
-  .num { color: #b5c4d3; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .num { color: #b5c4d3; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
   .acts { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
   .st { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; text-align: center; }
   .st-queued { background: #262f38; color: #9aaaba; }
@@ -146,7 +146,7 @@ HTML = r'''<!doctype html>
   </div>
   <div class="list">
     <div class="row head">
-      <span>序号 / 标题</span><span>状态</span><span>进度</span><span>片长</span><span>耗时</span><span style="text-align:right">成片与操作</span>
+      <span>序号 / 标题</span><span>状态</span><span>进度</span><span style="text-align:right">片长</span><span style="text-align:right">耗时</span><span style="text-align:right">倍率</span><span style="text-align:right">成片与操作</span>
     </div>
     <div id="rows"></div>
   </div>
@@ -206,6 +206,7 @@ async function update() {
 
       const dur = el('span', (j.duration || 0).toFixed(2) + 's', 'num');
       const elap = el('span', j.elapsed_seconds ? j.elapsed_seconds.toFixed(1) + 's' : '-', 'num');
+      const spd = el('span', (j.elapsed_seconds && j.duration) ? (j.duration / j.elapsed_seconds).toFixed(2) + 'x' : '-', 'num');
 
       const acts = el('div', undefined, 'acts');
       if (j.state === 'done' && j.bytes) {
@@ -218,7 +219,7 @@ async function update() {
       btn.onclick = () => act('/api/rerender/' + encodeURIComponent(j.id));
       acts.append(btn);
 
-      row.append(title, st, prog, dur, elap, acts);
+      row.append(title, st, prog, dur, elap, spd, acts);
       if (j.error) {
         const d = el('details');
         d.append(el('summary', '错误详情'), el('div', j.error));
