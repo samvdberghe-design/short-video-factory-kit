@@ -93,6 +93,12 @@ def parse_tsx(tsx_path: Path, source_fps: int = 30):
                 "details": gp("details", []),
             }
 
+    # Detect PictureAccents
+    accents = []
+    acc_m = re.search(r"<PictureAccents\s+cues=\{(\[.*?\])\}\s*/>", text, re.S)
+    if acc_m:
+        accents = json.loads(acc_m.group(1))
+
     # Detect LiveSubtitles
     sub_m = re.search(r'<LiveSubtitles\s+[^>]*staticFile\("([^"]+)"\)', text)
     subtitle_rel = sub_m.group(1) if sub_m else None
@@ -119,6 +125,7 @@ def parse_tsx(tsx_path: Path, source_fps: int = 30):
         "clips": clips,
         "hold_frames": hold_frames,
         "overlay": overlay,
+        "accents": accents,
         "subtitle_rel": subtitle_rel,
         "audios": audios,
         "source_fps": source_fps,
@@ -236,14 +243,25 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
     next_idx = len(clips)
     if overlay:
         png_path = cache_dir / f"{row['id']}.png"
+        cmd += ["-i", str(png_path)]
         if overlay["kind"] == "full_length_copy":
-            cmd += ["-i", str(png_path)]
-            filter_parts.append(f"{cur_v}[{next_idx}:v]overlay=0:0:shortest=0[vcov]")
+            filter_parts.append(f"{cur_v}[{next_idx}:v]overlay=0:0:eof_action=repeat:shortest=0[vcov]")
         else:
-            cmd += ["-loop", "1", "-t", f"{10/60:.6f}", "-i", str(png_path)]
-            filter_parts.append(f"{cur_v}[{next_idx}:v]overlay=0:0:enable='lt(n,10)':shortest=0[vcov]")
+            filter_parts.append(f"{cur_v}[{next_idx}:v]overlay=0:0:enable='lt(n,10)':eof_action=repeat:shortest=0[vcov]")
         cur_v = "[vcov]"
         next_idx += 1
+
+    total_frames_60 = int(round(total_sec * 60))
+    for acc_i, acc in enumerate(parsed.get("accents") or []):
+        acc_png = cache_dir / f"{row['id']}-accent-{acc_i}.png"
+        frm60 = max(10, int(round(acc["start"] * total_frames_60)))
+        to60 = min(total_frames_60, int(round(acc["end"] * total_frames_60)))
+        if to60 > frm60 and acc_png.is_file():
+            cmd += ["-i", str(acc_png)]
+            out_lbl = f"[vacc{acc_i}]"
+            filter_parts.append(f"{cur_v}[{next_idx}:v]overlay=0:0:enable='between(n,{frm60},{to60 - 1})':eof_action=repeat:shortest=0{out_lbl}")
+            cur_v = out_lbl
+            next_idx += 1
 
     if parsed["subtitle_rel"]:
         ass_path = cache_dir / f"{row['id']}.ass"
@@ -269,9 +287,9 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
         audio_labels.append(f"[a{a_i}]")
 
     if len(audio_labels) == 1:
-        filter_parts.append(f"{audio_labels[0]}apad[aout]")
+        filter_parts.append(f"{audio_labels[0]}apad=whole_dur={total_sec:.6f},atrim=0:{total_sec:.6f}[aout]")
     elif len(audio_labels) > 1:
-        filter_parts.append(f"{''.join(audio_labels)}amix=inputs={len(audio_labels)}:normalize=0:duration=longest,apad[aout]")
+        filter_parts.append(f"{''.join(audio_labels)}amix=inputs={len(audio_labels)}:normalize=0:duration=longest,apad=whole_dur={total_sec:.6f},atrim=0:{total_sec:.6f}[aout]")
 
     cmd += ["-filter_complex", ";".join(filter_parts), "-map", cur_v]
     if audio_labels:
@@ -296,6 +314,32 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
     with LOCK:
         ACTIVE_PROCS.add(proc)
     last_save = time.monotonic()
+    last_progress_at = time.monotonic()
+    last_out_us = -1
+    timed_out_reason = None
+    max_wall_sec = max(120.0, total_sec * 8.0)
+    stall_sec = 45.0
+    done_watching = threading.Event()
+
+    def watchdog():
+        nonlocal timed_out_reason
+        while not done_watching.wait(2.0):
+            if STOP_EVENT.is_set() or (job_dir / "STOP_REQUESTED").exists():
+                STOP_EVENT.set()
+                proc.terminate()
+                return
+            now_t = time.monotonic()
+            if now_t - last_progress_at > stall_sec:
+                timed_out_reason = f"渲染进度停滞超过 {int(stall_sec)} 秒，已自动中止以免阻塞批次"
+                proc.terminate()
+                return
+            if now_t - t0 > max_wall_sec:
+                timed_out_reason = f"单条渲染超过上限 {int(max_wall_sec)} 秒，已自动中止"
+                proc.terminate()
+                return
+
+    watcher = threading.Thread(target=watchdog, daemon=True)
+    watcher.start()
     try:
         for line in proc.stdout:
             if STOP_EVENT.is_set() or (job_dir / "STOP_REQUESTED").exists():
@@ -305,14 +349,22 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
             if line.startswith("out_time_us="):
                 raw = line.split("=", 1)[1].strip()
                 if raw.isdigit():
-                    prog = min(0.99, max(0.0, int(raw) / (total_sec * 1_000_000)))
+                    cur_us = int(raw)
+                    if cur_us > last_out_us:
+                        last_out_us = cur_us
+                        last_progress_at = time.monotonic()
+                    prog = min(0.99, max(0.0, cur_us / (total_sec * 1_000_000)))
                     row["progress"] = round(prog, 4)
                     now = time.monotonic()
                     if now - last_save > 0.6:
                         last_save = now
                         save_state(status_path, state)
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        proc.kill()
         proc.wait()
     finally:
+        done_watching.set()
         err_file.close()
         with LOCK:
             ACTIVE_PROCS.discard(proc)
@@ -326,13 +378,13 @@ def render_one(row: dict, parsed: dict, public_dir: Path, cache_dir: Path, job_d
         save_state(status_path, state)
         return
 
-    if proc.returncode != 0:
+    if timed_out_reason or proc.returncode != 0:
         tmp_mp4.unlink(missing_ok=True)
         with LOCK:
             row["state"] = "failed"
-            row["error"] = (stderr or f"ffmpeg exit code {proc.returncode}")[-1500:]
+            row["error"] = timed_out_reason or (stderr or f"ffmpeg exit code {proc.returncode}")[-1500:]
         save_state(status_path, state)
-        print(f"RENDER_FAILED {row['id']}", flush=True)
+        print(f"RENDER_FAILED {row['id']} ({timed_out_reason or proc.returncode})", flush=True)
         return
 
     os.replace(tmp_mp4, out_mp4)
@@ -400,6 +452,14 @@ def main():
                 **p["overlay"],
                 "outHtml": str(cache_dir / f"{row['id']}.html"),
                 "outPng": str(cache_dir / f"{row['id']}.png"),
+            })
+        for acc_i, acc in enumerate(p.get("accents") or []):
+            overlay_specs.append({
+                "kind": "picture_accent",
+                "text": acc["text"],
+                "color": acc.get("color", "#ffeb55"),
+                "outHtml": str(cache_dir / f"{row['id']}-accent-{acc_i}.html"),
+                "outPng": str(cache_dir / f"{row['id']}-accent-{acc_i}.png"),
             })
 
     render_overlays_batch(overlay_specs, public_dir, cache_dir)

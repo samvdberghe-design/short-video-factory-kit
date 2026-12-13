@@ -112,8 +112,22 @@ function renderOpeningCover(spec) {
   return wrapHtml(`<div style="position:absolute;left:0;top:50%;width:100%;aspect-ratio:3/4;max-height:100%;transform:translateY(-50%);">${badgeHtml}${linesHtml}</div>`);
 }
 
+function renderPictureAccent(spec) {
+  const st = {
+    position: 'absolute', top: 360, left: 72, right: 72,
+    fontFamily: font, fontSize: 58, fontWeight: 900, color: spec.color || '#ffeb55',
+    WebkitTextStroke: '8px #1d2330', paintOrder: 'stroke fill',
+    textAlign: 'center', whiteSpace: 'pre-line', lineHeight: 1.2,
+  };
+  return wrapHtml(`<div style="${styleToCss(st)}">${esc(spec.text)}</div>`);
+}
+
 for (const spec of specs) {
-  const html = spec.kind === 'full_length_copy' ? renderFullLengthCopy(spec) : renderOpeningCover(spec);
+  const html = spec.kind === 'full_length_copy'
+    ? renderFullLengthCopy(spec)
+    : spec.kind === 'picture_accent'
+      ? renderPictureAccent(spec)
+      : renderOpeningCover(spec);
   fs.mkdirSync(path.dirname(spec.outHtml), {recursive: true});
   fs.writeFileSync(spec.outHtml, html, 'utf8');
 }
